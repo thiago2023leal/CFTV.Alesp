@@ -14,7 +14,7 @@ export function usePerfis() {
 }
 
 /** Usuários selecionáveis como operador de uma análise (Administrador e
-    Operador CFTC aprovados). Query key própria para que a lista filtrada
+    Operador CFTV aprovados). Query key própria para que a lista filtrada
     não se misture com a de `usePerfis`, que continua servindo a tela de
     gestão de usuários. */
 export function useOperadoresAnalise() {
