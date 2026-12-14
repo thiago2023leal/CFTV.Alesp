@@ -74,14 +74,10 @@ export function useEditarUsuario() {
   );
 }
 
-export function useResetarSenha() {
+export function useDefinirSenhaProvisoria() {
   return useMutation({
-    mutationFn: servico.resetarSenha,
-    onSuccess: () =>
-      toast.success("E-mail de redefinição enviado", {
-        description: "A pessoa recebe um link para escolher uma nova senha.",
-      }),
+    mutationFn: (v: { id: string; senha: string }) => servico.definirSenhaProvisoria(v.id, v.senha),
     onError: (e: Error) =>
-      toast.error("Não foi possível enviar o e-mail", { description: e.message }),
+      toast.error("Não foi possível redefinir a senha", { description: e.message }),
   });
 }
