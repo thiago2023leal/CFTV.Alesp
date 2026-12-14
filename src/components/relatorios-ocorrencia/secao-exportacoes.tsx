@@ -5,6 +5,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { Loader2, Plus, Trash2 } from "lucide-react";
+import type { RelatorioExportacao } from "@/types/relatorios-ocorrencia";
 import {
   useCriarExportacao,
   useExcluirExportacao,
@@ -24,6 +25,7 @@ import {
 import {
   Dialog,
   DialogContent,
+  DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
@@ -33,6 +35,56 @@ import { Form } from "@/components/ui/form";
 import { CampoTexto, CampoTextarea } from "@/components/cadastros/campos-formulario";
 
 const fmtData = new Intl.DateTimeFormat("pt-BR", { day: "2-digit", month: "2-digit", year: "2-digit" });
+const fmtDataLonga = new Intl.DateTimeFormat("pt-BR", { day: "2-digit", month: "2-digit", year: "numeric" });
+const fmtDataHora = new Intl.DateTimeFormat("pt-BR", {
+  day: "2-digit",
+  month: "2-digit",
+  year: "numeric",
+  hour: "2-digit",
+  minute: "2-digit",
+});
+
+/** Data de hoje no fuso do navegador (YYYY-MM-DD). `toISOString()` usa UTC
+    e, depois das 21h em São Paulo, sugeria o dia seguinte. */
+function hojeLocal(): string {
+  const d = new Date();
+  const mm = String(d.getMonth() + 1).padStart(2, "0");
+  const dd = String(d.getDate()).padStart(2, "0");
+  return `${d.getFullYear()}-${mm}-${dd}`;
+}
+
+function dataExportacaoTexto(ex: RelatorioExportacao, fmt: Intl.DateTimeFormat): string {
+  const data = fmt.format(new Date(`${ex.data_exportacao}T00:00:00`));
+  return ex.hora_exportacao ? `${data} ${ex.hora_exportacao.slice(0, 5)}` : data;
+}
+
+function CampoDetalhe({
+  rotulo,
+  valor,
+  className,
+  mono,
+}: {
+  rotulo: string;
+  valor: string | null | undefined;
+  className?: string;
+  mono?: boolean;
+}) {
+  const vazio = valor == null || valor.trim() === "";
+  return (
+    <div className={className}>
+      <dt className="text-xs font-medium uppercase tracking-wide text-muted-foreground">{rotulo}</dt>
+      <dd
+        className={
+          "mt-1 whitespace-pre-wrap break-words text-sm" +
+          (mono && !vazio ? " break-all font-mono text-xs" : "") +
+          (vazio ? " text-muted-foreground" : "")
+        }
+      >
+        {vazio ? "—" : valor}
+      </dd>
+    </div>
+  );
+}
 
 const schemaExportacao = z.object({
   data_exportacao: z.string().min(1, "Informe a data"),
@@ -46,8 +98,8 @@ const schemaExportacao = z.object({
 });
 type FormExportacao = z.infer<typeof schemaExportacao>;
 
-const valoresPadrao: FormExportacao = {
-  data_exportacao: new Date().toISOString().slice(0, 10),
+const valoresPadrao = (): FormExportacao => ({
+  data_exportacao: hojeLocal(),
   hora_exportacao: "",
   cameras_exportadas: "",
   formato: "",
@@ -55,7 +107,7 @@ const valoresPadrao: FormExportacao = {
   destino: "",
   hash: "",
   observacoes: "",
-};
+});
 
 export function SecaoExportacoes({
   relatorioId,
@@ -74,11 +126,18 @@ export function SecaoExportacoes({
   const criar = useCriarExportacao(relatorioId);
   const excluir = useExcluirExportacao(relatorioId);
   const [aberto, setAberto] = useState(false);
+  const [selecionada, setSelecionada] = useState<RelatorioExportacao | null>(null);
 
   const form = useForm<FormExportacao>({
     resolver: zodResolver(schemaExportacao),
-    defaultValues: valoresPadrao,
+    defaultValues: valoresPadrao(),
   });
+
+  function abrirNova(abrir: boolean) {
+    // Recalcula a data a cada abertura: a página pode ficar aberta de um dia para o outro.
+    if (abrir && !form.formState.isDirty) form.reset(valoresPadrao());
+    setAberto(abrir);
+  }
 
   function onSubmit(v: FormExportacao) {
     criar.mutate(
@@ -99,7 +158,7 @@ export function SecaoExportacoes({
       {
         onSuccess: () => {
           setAberto(false);
-          form.reset(valoresPadrao);
+          form.reset(valoresPadrao());
         },
       }
     );
@@ -110,7 +169,7 @@ export function SecaoExportacoes({
       <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
         <CardTitle className="text-sm">Exportações de imagens</CardTitle>
         {editavel && (
-          <Dialog open={aberto} onOpenChange={setAberto}>
+          <Dialog open={aberto} onOpenChange={abrirNova}>
             <DialogTrigger asChild>
               <Button size="sm">
                 <Plus className="size-4" />
@@ -198,16 +257,33 @@ export function SecaoExportacoes({
               </TableHeader>
               <TableBody>
                 {exportacoes.map((ex) => (
-                  <TableRow key={ex.id}>
+                  <TableRow
+                    key={ex.id}
+                    role="button"
+                    tabIndex={0}
+                    aria-label={`Ver detalhes da exportação de ${dataExportacaoTexto(ex, fmtData)}`}
+                    className="cursor-pointer"
+                    onClick={() => setSelecionada(ex)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" || e.key === " ") {
+                        e.preventDefault();
+                        setSelecionada(ex);
+                      }
+                    }}
+                  >
                     <TableCell className="whitespace-nowrap tabular-nums">
-                      {fmtData.format(new Date(`${ex.data_exportacao}T00:00:00`))}
-                      {ex.hora_exportacao ? ` ${ex.hora_exportacao.slice(0, 5)}` : ""}
+                      {dataExportacaoTexto(ex, fmtData)}
                     </TableCell>
                     <TableCell>{ex.cameras_exportadas ?? "—"}</TableCell>
                     <TableCell>{ex.formato ?? "—"}</TableCell>
                     <TableCell>{ex.destino ?? "—"}</TableCell>
                     {podeExcluir && (
-                      <TableCell className="w-10">
+                      <TableCell
+                        className="w-10"
+                        // O clique no excluir não deve abrir os detalhes da linha.
+                        onClick={(e) => e.stopPropagation()}
+                        onKeyDown={(e) => e.stopPropagation()}
+                      >
                         <Button
                           variant="ghost"
                           size="icon-sm"
@@ -225,6 +301,41 @@ export function SecaoExportacoes({
           </div>
         )}
       </CardContent>
+
+      <Dialog open={selecionada !== null} onOpenChange={(abrir) => !abrir && setSelecionada(null)}>
+        <DialogContent className="sm:max-w-lg">
+          {selecionada && (
+            <>
+              <DialogHeader>
+                <DialogTitle>Detalhes da exportação</DialogTitle>
+                <DialogDescription>
+                  Exportação de {dataExportacaoTexto(selecionada, fmtDataLonga)}
+                </DialogDescription>
+              </DialogHeader>
+              <dl className="grid max-h-[60vh] grid-cols-2 gap-x-4 gap-y-4 overflow-y-auto pr-1">
+                <CampoDetalhe rotulo="Data" valor={fmtDataLonga.format(new Date(`${selecionada.data_exportacao}T00:00:00`))} />
+                <CampoDetalhe rotulo="Hora" valor={selecionada.hora_exportacao?.slice(0, 5)} />
+                <CampoDetalhe rotulo="Câmeras exportadas" valor={selecionada.cameras_exportadas} className="col-span-2" />
+                <CampoDetalhe rotulo="Formato" valor={selecionada.formato} />
+                <CampoDetalhe rotulo="Tamanho" valor={selecionada.tamanho} />
+                <CampoDetalhe rotulo="Destino" valor={selecionada.destino} />
+                <CampoDetalhe rotulo="Hash" valor={selecionada.hash} mono />
+                <CampoDetalhe rotulo="Observações" valor={selecionada.observacoes} className="col-span-2" />
+                <CampoDetalhe
+                  rotulo="Registrado em"
+                  valor={fmtDataHora.format(new Date(selecionada.criado_em))}
+                  className="col-span-2"
+                />
+              </dl>
+              <DialogFooter>
+                <Button variant="outline" onClick={() => setSelecionada(null)}>
+                  Fechar
+                </Button>
+              </DialogFooter>
+            </>
+          )}
+        </DialogContent>
+      </Dialog>
     </Card>
   );
 }
