@@ -10,6 +10,7 @@ import {
   eventoParaLinha,
   linhaParaEvento,
   linhaVazia,
+  normalizarHorariosLinha,
   ordenarPorHorario,
   type LinhaGrid,
 } from "./tipos";
@@ -126,7 +127,7 @@ export function useTimelineGrid(
 
   function recuperarRascunho() {
     if (!rascunho) return;
-    aplicar(rascunho.linhas);
+    aplicar(rascunho.linhas.map(normalizarHorariosLinha));
     setRascunho(null);
   }
 
