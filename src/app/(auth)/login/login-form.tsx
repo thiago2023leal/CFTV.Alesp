@@ -90,6 +90,9 @@ export function LoginForm({
               Criar conta
             </Link>
           </p>
+          <p className="text-center text-xs text-muted-foreground">
+            Esqueceu a senha? Peça a um administrador do CFTV para redefini-la.
+          </p>
         </form>
       </CardContent>
     </Card>

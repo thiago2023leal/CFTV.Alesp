@@ -30,6 +30,13 @@ export default async function AppLayout({
     redirect("/login");
   }
 
+  // Senha provisória definida pelo administrador: troca obrigatória antes de
+  // qualquer tela. A marca fica em app_metadata (o usuário não a altera) e
+  // sai quando ele grava a senha nova em /alterar-senha.
+  if (user.app_metadata?.cftv_trocar_senha === true) {
+    redirect("/alterar-senha");
+  }
+
   const [{ data: perfil }, tenant] = await Promise.all([
     supabase
       .from("perfis")

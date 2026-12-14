@@ -6,12 +6,15 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import {
   Ban,
+  Check,
+  Copy,
   Key,
   Loader2,
   MoreHorizontal,
   Pencil,
   RotateCcw,
   ShieldOff,
+  Sparkles,
   Trash2,
   UserCheck,
   UserX,
@@ -23,8 +26,8 @@ import {
   useExcluirUsuario,
   usePerfis,
   useReativarUsuario,
+  useDefinirSenhaProvisoria,
   useRejeitarUsuario,
-  useResetarSenha,
 } from "@/hooks/use-usuarios";
 import { hooksEmpresas } from "@/hooks/use-cadastros";
 import { usePerfil } from "@/components/perfil-provider";
@@ -44,6 +47,7 @@ import {
 import {
   Dialog,
   DialogContent,
+  DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
@@ -65,6 +69,8 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Form } from "@/components/ui/form";
+import { Label } from "@/components/ui/label";
+import { PasswordInput } from "@/components/password-input";
 import { CampoSelect, CampoTexto } from "@/components/cadastros/campos-formulario";
 
 const fmtData = new Intl.DateTimeFormat("pt-BR", {
@@ -342,6 +348,127 @@ function DialogVisualizar({
   );
 }
 
+// ---------- Senha provisória (definida pelo administrador) ----------
+
+/** Sem caracteres ambíguos (0/O, 1/l/I) — a senha costuma ser ditada ou
+    digitada a partir de uma mensagem. */
+const ALFABETO_SENHA = "abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+
+function gerarSenhaProvisoria(tamanho = 10): string {
+  const valores = new Uint32Array(tamanho);
+  crypto.getRandomValues(valores);
+  let senha = Array.from(valores, (v) => ALFABETO_SENHA[v % ALFABETO_SENHA.length]).join("");
+  // garante ao menos um número
+  if (!/\d/.test(senha)) senha = senha.slice(0, -1) + "7";
+  return senha;
+}
+
+function DialogSenhaProvisoria({
+  usuario,
+  onOpenChange,
+}: {
+  usuario: PerfilUsuario;
+  onOpenChange: (open: boolean) => void;
+}) {
+  const definir = useDefinirSenhaProvisoria();
+  const [senha, setSenha] = useState("");
+  const [definida, setDefinida] = useState<string | null>(null);
+  const [copiado, setCopiado] = useState(false);
+  const curta = senha.length > 0 && senha.length < 8;
+
+  function salvar(e: React.FormEvent) {
+    e.preventDefault();
+    if (senha.length < 8) return;
+    definir.mutate(
+      { id: usuario.id, senha },
+      { onSuccess: () => setDefinida(senha) }
+    );
+  }
+
+  async function copiar() {
+    if (!definida) return;
+    await navigator.clipboard.writeText(definida);
+    setCopiado(true);
+  }
+
+  return (
+    <Dialog open onOpenChange={onOpenChange}>
+      <DialogContent className="sm:max-w-md">
+        {definida ? (
+          <>
+            <DialogHeader>
+              <DialogTitle>Senha provisória definida</DialogTitle>
+              <DialogDescription>
+                Passe esta senha para {usuario.nome}. No próximo acesso, o sistema vai pedir que
+                a pessoa crie a própria senha. Sessões abertas dessa conta foram encerradas.
+              </DialogDescription>
+            </DialogHeader>
+            <div className="flex items-center gap-2 rounded-md border bg-muted/40 px-3 py-2">
+              <code className="flex-1 break-all font-mono text-base">{definida}</code>
+              <Button type="button" variant="outline" size="sm" onClick={copiar}>
+                {copiado ? <Check className="size-4" /> : <Copy className="size-4" />}
+                {copiado ? "Copiada" : "Copiar"}
+              </Button>
+            </div>
+            <p className="text-xs text-muted-foreground">
+              Login: {usuario.email ?? "—"}. Esta senha não fica salva em lugar nenhum para
+              consulta — copie antes de fechar.
+            </p>
+            <DialogFooter>
+              <Button onClick={() => onOpenChange(false)}>Concluir</Button>
+            </DialogFooter>
+          </>
+        ) : (
+          <form onSubmit={salvar} className="flex flex-col gap-4">
+            <DialogHeader>
+              <DialogTitle>Redefinir senha</DialogTitle>
+              <DialogDescription>
+                Defina uma senha provisória para {usuario.nome} ({usuario.email ?? "sem e-mail"}).
+                A pessoa será obrigada a trocá-la no próximo acesso.
+              </DialogDescription>
+            </DialogHeader>
+            <div className="space-y-2">
+              <Label htmlFor="senha-provisoria">Senha provisória</Label>
+              <div className="flex gap-2">
+                <div className="flex-1">
+                  <PasswordInput
+                    id="senha-provisoria"
+                    autoComplete="new-password"
+                    value={senha}
+                    onChange={(e) => setSenha(e.target.value)}
+                    maxLength={72}
+                    autoFocus
+                  />
+                </div>
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => setSenha(gerarSenhaProvisoria())}
+                >
+                  <Sparkles className="size-4" />
+                  Gerar
+                </Button>
+              </div>
+              <p className={curta ? "text-xs text-destructive" : "text-xs text-muted-foreground"}>
+                Mínimo de 8 caracteres.
+              </p>
+            </div>
+            <DialogFooter>
+              <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
+                Cancelar
+              </Button>
+              <Button type="submit" disabled={senha.length < 8 || definir.isPending}>
+                {definir.isPending && <Loader2 className="size-4 animate-spin" />}
+                Definir senha
+              </Button>
+            </DialogFooter>
+          </form>
+        )}
+      </DialogContent>
+    </Dialog>
+  );
+}
+
 // ---------- Página ----------
 
 export function UsuariosClient() {
@@ -362,17 +489,19 @@ export function UsuariosClient() {
 }
 
 function UsuariosConteudo() {
+  // A sua própria senha se troca em "Alterar senha", no menu do usuário.
+  const perfilAtual = usePerfil();
   const { data: perfis, isPending } = usePerfis();
   const { data: empresas } = hooksEmpresas.useListar();
   const bloquear = useBloquearUsuario();
   const reativar = useReativarUsuario();
   const excluir = useExcluirUsuario();
-  const resetarSenha = useResetarSenha();
 
   const [aprovando, setAprovando] = useState<PerfilUsuario | null>(null);
   const [editando, setEditando] = useState<PerfilUsuario | null>(null);
   const [visualizando, setVisualizando] = useState<PerfilUsuario | null>(null);
   const [excluindo, setExcluindo] = useState<PerfilUsuario | null>(null);
+  const [redefinindoSenha, setRedefinindoSenha] = useState<PerfilUsuario | null>(null);
 
   const nomeEmpresa = (id: string | null) =>
     id ? (empresas?.find((e) => e.id === id)?.nome ?? "—") : "—";
@@ -458,10 +587,8 @@ function UsuariosConteudo() {
                                 <Ban className="size-4" /> Bloquear
                               </DropdownMenuItem>
                             )}
-                            {p.email && (
-                              <DropdownMenuItem
-                                onSelect={() => resetarSenha.mutate(p.email!)}
-                              >
+                            {p.id !== perfilAtual.id && (
+                              <DropdownMenuItem onSelect={() => setRedefinindoSenha(p)}>
                                 <Key className="size-4" /> Resetar senha
                               </DropdownMenuItem>
                             )}
@@ -487,6 +614,12 @@ function UsuariosConteudo() {
       {editando && <DialogEditar usuario={editando} onOpenChange={() => setEditando(null)} />}
       {visualizando && (
         <DialogVisualizar usuario={visualizando} onOpenChange={() => setVisualizando(null)} />
+      )}
+      {redefinindoSenha && (
+        <DialogSenhaProvisoria
+          usuario={redefinindoSenha}
+          onOpenChange={() => setRedefinindoSenha(null)}
+        />
       )}
 
       <AlertDialog open={!!excluindo} onOpenChange={(open) => !open && setExcluindo(null)}>

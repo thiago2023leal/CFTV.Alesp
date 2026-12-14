@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { LogOut } from "lucide-react";
+import { KeyRound, LogOut } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { useTenant } from "@/components/tenant-branding";
 import { PAPEL_LABEL, type Perfil } from "@/types/domain";
@@ -60,6 +60,11 @@ export function UserMenu({ perfil }: { perfil: Perfil }) {
             </span>
           </div>
         </DropdownMenuLabel>
+        <DropdownMenuSeparator />
+        <DropdownMenuItem onClick={() => router.push("/alterar-senha")}>
+          <KeyRound className="size-4" />
+          Alterar senha
+        </DropdownMenuItem>
         <DropdownMenuSeparator />
         <DropdownMenuItem onClick={handleLogout} variant="destructive">
           <LogOut className="size-4" />
