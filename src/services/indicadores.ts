@@ -491,7 +491,7 @@ export function camerasPorGrupo(cameras: CameraDash[]): BlocoLocal[] {
 export interface Alertas {
   osVencidas: OcorrenciaDash[];
   slaProximo: OcorrenciaDash[]; // vence nas próximas 48h
-  aguardandoAceite: OcorrenciaDash[]; // esperando conferência do Operador CFTC
+  aguardandoAceite: OcorrenciaDash[]; // esperando conferência do Operador CFTV
   camerasCriticas: PontoNomeValor[]; // ≥3 ocorrências em 12 meses
   locaisCriticos: PontoNomeValor[];
 }
