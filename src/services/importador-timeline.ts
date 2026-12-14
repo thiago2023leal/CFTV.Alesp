@@ -34,13 +34,15 @@ function parseDataSessao(texto: string): string | null {
   return `${ano}-${mes}-${dia.padStart(2, "0")}`;
 }
 
-/** "14h09m20s" | "14h12m" | "14h30" -> "14:09" (segundos descartados —
-    o grid trabalha só em HH:mm) */
+/** "14h09m20s" -> "14:09:20" | "14h12m" -> "14:12:00" | "14h30" -> "14:30:00".
+    Também aceita "14:09:20" / "14:09". O grid trabalha em HH:mm:ss. */
 function parseHorario(texto: string): string {
-  const m = texto.match(/(\d{1,2})\s*h\s*(\d{1,2})?/i);
+  const m =
+    texto.match(/(\d{1,2})\s*h\s*(\d{1,2})?\s*(?:m(?:in)?)?\s*(\d{1,2})?\s*s?/i) ??
+    texto.match(/(\d{1,2}):(\d{1,2})(?::(\d{1,2}))?/);
   if (!m) return "";
-  const [, h, min] = m;
-  return `${h.padStart(2, "0")}:${(min ?? "0").padStart(2, "0")}`;
+  const [, h, min, seg] = m;
+  return `${h.padStart(2, "0")}:${(min ?? "0").padStart(2, "0")}:${(seg ?? "0").padStart(2, "0")}`;
 }
 
 export interface ResultadoImportacaoTimeline {
