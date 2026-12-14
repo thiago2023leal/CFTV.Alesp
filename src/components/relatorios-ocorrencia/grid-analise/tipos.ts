@@ -8,8 +8,8 @@ import type { EventoAnaliseHistorico } from "@/services/relatorio-historico";
 export interface LinhaGrid {
   id: string;
   data: string; // yyyy-mm-dd
-  horarioInicial: string; // HH:mm
-  horarioFinal: string; // HH:mm ou ""
+  horarioInicial: string; // HH:mm:ss
+  horarioFinal: string; // HH:mm:ss ou ""
   cameraId: string | null;
   cameraTexto: string;
   /** Vínculo antigo com o catálogo `locais`. A coluna Local virou texto
@@ -24,6 +24,30 @@ export interface LinhaGrid {
   marcadorTexto: string;
   /** Uso interno dos operadores — nunca entra nas exportações. */
   comentarioInterno: string;
+}
+
+/** Padroniza um horário para HH:mm:ss (a coluna no banco é `time`, que já
+    guarda segundos). Aceita "9:05", "09:05", "09:05:07" e o que o Postgres
+    devolve ("09:05:07" ou "09:05:07.123"). Vazio continua vazio; texto que
+    não parece horário volta como veio, para o operador ver e corrigir. */
+export function normalizarHorario(valor: string | null | undefined): string {
+  const texto = (valor ?? "").trim();
+  if (!texto) return "";
+  const m = texto.match(/^(\d{1,2}):(\d{2})(?::(\d{2}))?/);
+  if (!m) return texto;
+  const [, h, min, seg] = m;
+  return `${h.padStart(2, "0")}:${min}:${seg ?? "00"}`;
+}
+
+/** Aplica `normalizarHorario` nos dois horários de uma linha — usado ao
+    recuperar rascunho salvo antes dos segundos existirem (HH:mm), para não
+    gerar histórico de "edição" falsa ao comparar com o que veio do banco. */
+export function normalizarHorariosLinha(linha: LinhaGrid): LinhaGrid {
+  return {
+    ...linha,
+    horarioInicial: normalizarHorario(linha.horarioInicial),
+    horarioFinal: normalizarHorario(linha.horarioFinal),
+  };
 }
 
 export function novoIdTemporario(): string {
@@ -75,8 +99,8 @@ export function eventoParaLinha(e: EventoTimelineComJoins): LinhaGrid {
   return {
     id: e.id,
     data: e.data,
-    horarioInicial: e.horario_inicial.slice(0, 5),
-    horarioFinal: e.horario_final?.slice(0, 5) ?? "",
+    horarioInicial: normalizarHorario(e.horario_inicial),
+    horarioFinal: normalizarHorario(e.horario_final),
     cameraId: e.camera_id,
     cameraTexto: e.camera ? `Câmera ${e.camera.numero}` : "",
     localId: e.local_id,
@@ -103,8 +127,8 @@ export function linhaParaEvento(
   return {
     relatorio_id: relatorioId,
     data: linha.data,
-    horario_inicial: linha.horarioInicial || "00:00",
-    horario_final: linha.horarioFinal || null,
+    horario_inicial: normalizarHorario(linha.horarioInicial) || "00:00:00",
+    horario_final: normalizarHorario(linha.horarioFinal) || null,
     camera_id: linha.cameraId,
     // Devolvido como veio: não se cria nem se altera vínculo de catálogo
     // a partir do grid — só o texto abaixo é editável.
@@ -174,7 +198,7 @@ export function diferencaParaHistorico(
 export function ordenarPorHorario(linhas: LinhaGrid[]): LinhaGrid[] {
   return [...linhas].sort((a, b) => {
     if (a.data !== b.data) return a.data.localeCompare(b.data);
-    return a.horarioInicial.localeCompare(b.horarioInicial);
+    return normalizarHorario(a.horarioInicial).localeCompare(normalizarHorario(b.horarioInicial));
   });
 }
 
