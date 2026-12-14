@@ -562,8 +562,8 @@ export function DetalheRelatorioClient({ id }: { id: string }) {
               <h2 className="font-semibold">Análise</h2>
               {(timeline ?? []).map((e) => (
                 <p key={e.id}>
-                  {fmtData(e.data)} {e.horario_inicial.slice(0, 5)}
-                  {e.horario_final ? `–${e.horario_final.slice(0, 5)}` : ""}
+                  {fmtData(e.data)} {e.horario_inicial.slice(0, 8)}
+                  {e.horario_final ? `–${e.horario_final.slice(0, 8)}` : ""}
                   {e.camera ? ` · Câmera ${e.camera.numero}` : ""}
                   {localDoEvento(e) ? ` · ${localDoEvento(e)}` : ""} — {e.descricao}
                 </p>
@@ -583,8 +583,8 @@ export function DetalheRelatorioClient({ id }: { id: string }) {
             <h2 className="font-semibold">Análise da Ocorrência</h2>
             {(timeline ?? []).map((e) => (
               <p key={e.id}>
-                {fmtData(e.data)} {e.horario_inicial.slice(0, 5)}
-                {e.horario_final ? `–${e.horario_final.slice(0, 5)}` : ""}
+                {fmtData(e.data)} {e.horario_inicial.slice(0, 8)}
+                {e.horario_final ? `–${e.horario_final.slice(0, 8)}` : ""}
                 {e.camera ? ` · Câmera ${e.camera.numero}` : ""}
                 {localDoEvento(e) ? ` · ${localDoEvento(e)}` : ""} — {e.descricao}
               </p>

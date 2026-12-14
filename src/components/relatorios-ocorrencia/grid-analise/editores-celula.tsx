@@ -2,9 +2,10 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { RenderEditCellProps } from "react-data-grid";
-import type { LinhaGrid } from "./tipos";
+import { normalizarHorario, type LinhaGrid } from "./tipos";
 
-/** Editor de horário (HH:mm) — Enter/Tab commitam e seguem a navegação
+/** Editor de horário (HH:mm:ss) — `step={1}` habilita o campo de segundos.
+    Enter/Tab commitam e seguem a navegação
     padrão do grid; Escape descarta. */
 export function criarEditorHora(campo: "horarioInicial" | "horarioFinal") {
   return function EditorHora({ row, onRowChange, onClose }: RenderEditCellProps<LinhaGrid>) {
@@ -12,9 +13,10 @@ export function criarEditorHora(campo: "horarioInicial" | "horarioFinal") {
       <input
         autoFocus
         type="time"
+        step={1}
         className="h-full w-full border-none bg-transparent px-2 outline-none"
         value={row[campo]}
-        onChange={(e) => onRowChange({ ...row, [campo]: e.target.value })}
+        onChange={(e) => onRowChange({ ...row, [campo]: normalizarHorario(e.target.value) })}
         onBlur={() => onClose(true)}
         onKeyDown={(e) => {
           if (e.key === "Escape") onClose(false);
