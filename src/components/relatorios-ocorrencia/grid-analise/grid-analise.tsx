@@ -26,6 +26,7 @@ import {
   DESTAQUE_CLASSE,
   linhaDuplicada,
   linhaVazia,
+  normalizarHorario,
   ordenarPorHorario,
   type LinhaGrid,
 } from "./tipos";
@@ -383,7 +384,8 @@ export function GridAnalise({
         // colunas de vínculo (câmera/local/operador/marcador) só aceitam texto
         // — sem um id resolvido, o valor fica só como rótulo até o operador
         // reabrir a célula e escolher/criar a opção correspondente.
-        (alvo as unknown as Record<string, string>)[campo] = valor;
+        (alvo as unknown as Record<string, string>)[campo] =
+          campo === "horarioInicial" || campo === "horarioFinal" ? normalizarHorario(valor) : valor;
       });
       novasLinhas[idx] = alvo;
     });
