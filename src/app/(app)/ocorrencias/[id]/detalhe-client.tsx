@@ -434,7 +434,7 @@ export function DetalheOcorrenciaClient({ id }: { id: string }) {
   }
 
   /** O status da câmera nunca muda sozinho ao concluir a OS — o Operador
-      CFTC decide explicitamente o novo status neste modal antes de confirmar. */
+      CFTV decide explicitamente o novo status neste modal antes de confirmar. */
   function abrirAceitar() {
     if (!cameraId) {
       atualizar.mutate({ status: "concluida" });
@@ -483,7 +483,7 @@ export function DetalheOcorrenciaClient({ id }: { id: string }) {
       { status: "em_andamento" },
       {
         onSuccess: () =>
-          comentar.mutate("Retornada para manutenção pelo Operador do CFTC"),
+          comentar.mutate("Retornada para manutenção pelo Operador do CFTV"),
       }
     );
   }
@@ -504,7 +504,7 @@ export function DetalheOcorrenciaClient({ id }: { id: string }) {
   }
 
   /** Empresa contratada desiste/não consegue atender — devolve a OS para
-      "aberta" (sem excluir nem cancelar a ocorrência) para o CFTC decidir. */
+      "aberta" (sem excluir nem cancelar a ocorrência) para o CFTV decidir. */
   function confirmarCancelamentoManutencao() {
     const motivo = motivoCancelamentoManutencao.trim();
     if (!motivo) return;
@@ -880,7 +880,7 @@ export function DetalheOcorrenciaClient({ id }: { id: string }) {
             <AlertDialogTitle>Cancelar manutenção?</AlertDialogTitle>
             <AlertDialogDescription>
               A ocorrência não é cancelada — ela volta para &quot;Aberta&quot; para
-              que o CFTC decida os próximos passos, e o motivo fica registrado no
+              que o CFTV decida os próximos passos, e o motivo fica registrado no
               histórico.
             </AlertDialogDescription>
           </AlertDialogHeader>
