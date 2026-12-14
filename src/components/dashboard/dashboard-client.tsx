@@ -267,7 +267,7 @@ export function DashboardClient() {
               tom={kpis.osAguardandoAceite > 0 ? "alerta" : "neutro"}
               atualizando={atualizando}
               href="/ocorrencias?status=aguardando_aceite"
-              ajuda="Empresa contratada já concluiu o reparo — falta o Operador CFTC confirmar"
+              ajuda="Empresa contratada já concluiu o reparo — falta o Operador CFTV confirmar"
             />
           </div>
 
