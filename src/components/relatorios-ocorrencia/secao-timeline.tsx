@@ -65,7 +65,7 @@ export function SecaoTimeline({
   const { data: operadores } = useOperadoresAnalise();
   // Lista completa só para resolver o NOME de quem já está gravado como
   // operador do relatório. Se essa pessoa perder o papel de Administrador
-  // ou Operador CFTC, ela some das opções de escolha (é o que se pediu),
+  // ou Operador CFTV, ela some das opções de escolha (é o que se pediu),
   // mas o nome dela continua aparecendo no que já foi registrado.
   const { data: perfis } = usePerfis();
   const { data: marcadores } = hooksMarcadores.useListar();

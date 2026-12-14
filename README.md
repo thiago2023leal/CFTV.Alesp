@@ -8,7 +8,7 @@ relatórios e visão executiva.
 
 ## Objetivo
 
-Dar ao Operador CFTC, às empresas contratadas de manutenção e à gestão da
+Dar ao Operador CFTV, às empresas contratadas de manutenção e à gestão da
 ALESP um painel único para:
 
 - acompanhar a situação de cada câmera do circuito (operante, degradada,

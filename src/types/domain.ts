@@ -310,7 +310,7 @@ export interface Perfil {
 
 export const PAPEL_LABEL: Record<PapelUsuario, string> = {
   administrador: "Administrador",
-  operador_cftc: "Operador CFTC",
+  operador_cftc: "Operador CFTV",
   empresa_contratada: "Empresa Contratada",
   fiscal_alesp: "Fiscal ALESP",
   gestor: "Gestor",

@@ -74,8 +74,8 @@ const STATUS_CLASSE: Record<OcorrenciaStatus, string> = {
 const OCORRENCIA_STATUS_AJUDA: Record<OcorrenciaStatus, string> = {
   aberta: "OS registrada, ainda sem atendimento iniciado",
   em_andamento: "Empresa contratada já está atendendo esta OS",
-  aguardando_aceite: "Empresa concluiu o reparo — aguardando o Operador CFTC confirmar",
-  concluida: "Câmera confirmada operante pelo Operador CFTC",
+  aguardando_aceite: "Empresa concluiu o reparo — aguardando o Operador CFTV confirmar",
+  concluida: "Câmera confirmada operante pelo Operador CFTV",
   cancelada: "OS cancelada — motivo registrado no histórico",
 };
 

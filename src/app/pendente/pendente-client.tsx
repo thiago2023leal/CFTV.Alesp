@@ -20,17 +20,17 @@ const CONTEUDO: Record<
   rejeitado: {
     icone: UserX,
     titulo: "Cadastro não aprovado",
-    texto: "Seu cadastro não foi aprovado. Fale com um administrador do CFTC para mais informações.",
+    texto: "Seu cadastro não foi aprovado. Fale com um administrador do CFTV para mais informações.",
   },
   bloqueado: {
     icone: ShieldX,
     titulo: "Acesso bloqueado",
-    texto: "Seu acesso foi bloqueado por um administrador. Fale com o CFTC para mais informações.",
+    texto: "Seu acesso foi bloqueado por um administrador. Fale com o CFTV para mais informações.",
   },
   excluido: {
     icone: ShieldX,
     titulo: "Conta desativada",
-    texto: "Esta conta foi desativada. Fale com um administrador do CFTC para mais informações.",
+    texto: "Esta conta foi desativada. Fale com um administrador do CFTV para mais informações.",
   },
 };
 
