@@ -127,10 +127,25 @@ export async function editarUsuario(
   if (error) throw error;
 }
 
-/** Envia o e-mail de redefinição de senha do Supabase — não precisa de
-    service_role, é seguro chamar direto do navegador. */
-export async function resetarSenha(email: string): Promise<void> {
+/** Administrador define uma senha provisória para um usuário do seu tenant.
+    Roda na função `admin_definir_senha` do banco (security definer), que
+    confere se quem chama é administrador e se o alvo é da mesma
+    organização. O usuário é obrigado a criar a própria senha no próximo
+    acesso. Substitui o antigo envio de e-mail (a VPS não tem SMTP). */
+export async function definirSenhaProvisoria(id: string, senha: string): Promise<void> {
   const supabase = createClient();
-  const { error } = await supabase.auth.resetPasswordForEmail(email);
-  if (error) throw error;
+  const { error } = await supabase.rpc("admin_definir_senha", { p_usuario: id, p_senha: senha });
+  if (error) throw new Error(error.message);
+}
+
+/** O próprio usuário troca a senha informando a atual. Depois renova a
+    sessão para o token deixar de carregar a marca de troca obrigatória. */
+export async function alterarMinhaSenha(senhaAtual: string, novaSenha: string): Promise<void> {
+  const supabase = createClient();
+  const { error } = await supabase.rpc("alterar_minha_senha", {
+    p_senha_atual: senhaAtual,
+    p_nova_senha: novaSenha,
+  });
+  if (error) throw new Error(error.message);
+  await supabase.auth.refreshSession();
 }
